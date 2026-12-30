@@ -1,0 +1,219 @@
+#sideTabs button:not(.compact) {
+  padding-inline: 6px;
+  flex-basis: auto;
+}
+#libraryPane {
+  min-width: 0;
+}
+#knowledgeButton {
+  width: 100%;
+  font-size: 12px;
+  color: var(--muted);
+  padding: 10px;
+  gap: 5px;
+  background: var(--soft);
+  margin-bottom: 10px;
+}
+#knowledgeButton.connected-kb {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+#knowledgeButton b {
+  margin-right: auto;
+}
+#knowledgeButton span {
+  max-width: 48%;
+  white-space: normal;
+}
+.knowledge-results {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.knowledge-results button {
+  display: grid;
+  gap: 5px;
+  grid-template-columns: minmax(0, 1fr);
+  justify-content: stretch;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  padding: 10px 13px;
+  border: 1px solid var(--line);
+}
+.knowledge-results button span {
+  color: var(--secondary);
+  line-height: 1.55;
+  font-weight: 400;
+}
+.knowledge-text {
+  white-space: pre-wrap;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+  max-height: 58vh;
+  overflow: auto;
+}
+.knowledge-cite {
+  color: var(--accent);
+  background: var(--accent-soft);
+  font-size: 12px;
+  padding: 1px 5px;
+  margin-inline: 2px;
+  border-radius: 5px;
+}
+#libraryCategories {
+  margin-bottom: 10px;
+  gap: 2px;
+}
+#libraryCategories button {
+  font-size: 12px;
+  flex: auto;
+  padding: 5px 2px;
+}
+.library-row.preferred .docIcon {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+#libraryPane .heading {
+  height: 58px;
+}
+#fileSearch {
+  margin: 0 0 12px;
+}
+.library-row,
+.draft-file,
+.message-files,
+#draftFiles {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.library-row {
+  padding: 6px 0;
+  gap: 0;
+}
+.library-row + .library-row {
+  border-top: 1px solid var(--line);
+}
+.library-row .file-preview {
+  flex: 1;
+  cursor: grab;
+}
+.file-preview {
+  min-width: 0;
+  max-width: 100%;
+  justify-content: flex-start;
+  padding: 6px;
+  gap: 9px;
+}
+.file-info {
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.file-info b,
+.file-info small {
+  display: block;
+}
+.file-info b {
+  font-weight: 550;
+}
+.file-thumb,
+.file-preview .docIcon {
+  width: 38px;
+  height: 38px;
+  object-fit: cover;
+  border-radius: 7px;
+  flex: none;
+  background-color: var(--accent-soft);
+}
+#draftFiles {
+  padding: 1px 1px 4px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+#libraryDraft {
+  padding-bottom: 7px;
+}
+#libraryDraft > small {
+  display: block;
+  font-size: 11px;
+}
+.draft-file,
+.message-files .file-preview,
+.message-files .photo {
+  background: var(--paper);
+  border: 1px solid var(--edge);
+  border-radius: 11px;
+}
+.draft-file {
+  max-width: min(235px, 100%);
+  flex: none;
+  gap: 0;
+}
+.draft-file .icon {
+  margin-right: 3px;
+  padding: 4px;
+}
+.draft-file .icon svg {
+  width: 14px;
+  height: 14px;
+}
+.message-files {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 100%;
+  margin: 7px 0;
+}
+.message-files .file-preview {
+  width: min(244px, 100%);
+  padding-right: 14px;
+}
+.message-files .photo {
+  padding: 0;
+  overflow: hidden;
+  cursor: zoom-in;
+  max-width: 100%;
+}
+.message-files .photo img {
+  width: min(246px, 100%);
+  height: 158px;
+  object-fit: contain;
+}
+.message-files .file-preview:hover,
+.message-files .photo:hover,
+.draft-file:hover {
+  border-color: var(--focus);
+}
+.file-drag .composer::after {
+  position: absolute;
+  inset: 0;
+  content: "松开以添加文件或图片";
+  display: grid;
+  place-items: center;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  border: 2px dashed var(--focus);
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 2;
+}
+.dialog:has(.library-picture, .library-text, [data-do="reuseFile"]) h2 {
+  overflow-wrap: anywhere;
+}
+.library-picture {
+  width: 100%;
+  max-height: 66vh;
+  object-fit: contain;
+}
+.library-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.7;
+}
+@media (max-width: 540px) {
+  .message-files .photo img {
+    height: 120px;
+  }
+}

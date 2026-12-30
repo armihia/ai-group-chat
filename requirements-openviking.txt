@@ -1,0 +1,2 @@
+# 仅供独立进程使用，请按 README 安装到 .data/openviking-runtime。
+openviking==0.5.9

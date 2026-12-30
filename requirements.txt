@@ -1,0 +1,19 @@
+fastapi>=0.110,<1
+argon2-cffi>=21.3,<26
+uvicorn>=0.29,<1
+pydantic>=2.7,<3
+markdown-it-py>=2.2,<5
+mdit-py-plugins>=0.5,<1
+aiohttp>=3.12,<4
+beautifulsoup4>=4.12,<5
+certifi>=2024.7.4
+defusedxml>=0.7,<1
+pypdf>=6.15,<7
+Pillow>=11,<13
+yarl>=1.17,<2
+pywin32>=306; sys_platform=="win32"
+PyYAML>=6,<7
+psutil>=5.9; sys_platform=="win32"
+numpy>=1.24,<3
+pathspec>=0.12,<2
+reportlab>=4.2,<5

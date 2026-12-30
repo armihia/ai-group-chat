@@ -1,0 +1,118 @@
+:root {
+  color-scheme: light dark;
+  color: var(--ink, CanvasText);
+  background: var(--soft, Canvas);
+  font:
+    16px/1.6 -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI Variable",
+    "Segoe UI",
+    "Microsoft YaHei UI",
+    "PingFang SC",
+    sans-serif;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 22px 16px;
+}
+main {
+  width: min(100%, 418px);
+  padding: clamp(24px, 6vw, 38px);
+  border: 1px solid var(--line, ButtonBorder);
+  background: var(--paper, Canvas);
+  border-radius: 22px;
+  box-shadow: 0 16px 48px var(--shadow);
+}
+h1 {
+  font-size: 25px;
+  letter-spacing: 0.02em;
+  margin: 0 0 6px;
+}
+p,
+small {
+  color: var(--secondary, CanvasText);
+  font-size: 14px;
+  margin: 0;
+}
+form {
+  display: grid;
+  margin-top: 24px;
+  gap: 8px;
+}
+label {
+  font-size: 14px;
+  font-weight: 550;
+}
+input,
+button {
+  min-width: 0;
+  font: inherit;
+  border-radius: 10px;
+  border: 1px solid var(--edge, ButtonBorder);
+  color: inherit;
+  background: var(--paper, Field);
+  padding: 10px 12px;
+}
+input:not([type="checkbox"]) {
+  width: 100%;
+  margin-bottom: 9px;
+}
+.remember {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 400;
+  cursor: pointer;
+}
+#remember {
+  accent-color: var(--action);
+  width: 17px;
+  height: 17px;
+  margin: 0;
+}
+button {
+  border: none;
+  margin-top: 14px;
+  padding: 13px;
+  background: var(--action, #526b5d);
+  color: var(--on-action, #fffefa);
+  font-weight: 600;
+  cursor: pointer;
+}
+button:hover {
+  background: var(--action-hover, #41594b);
+}
+button:disabled {
+  opacity: 0.65;
+}
+button:focus-visible,
+input:focus {
+  outline: 3px solid var(--focus, Highlight);
+  outline-offset: 2px;
+}
+#loginError {
+  color: var(--danger, CanvasText);
+  font-size: 14px;
+}
+small {
+  display: block;
+  margin-top: 15px;
+  font-size: 13px;
+}
+@media (max-width: 460px) {
+  body {
+    background: var(--paper);
+    padding: max(env(safe-area-inset-top), 20px) 0 max(env(safe-area-inset-bottom), 20px);
+  }
+  main {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}

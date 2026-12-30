@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#f0ede5" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#232521" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/static/palette.css" />
+    <title>登录 AI群</title>
+    <link rel="icon" href="/static/logo.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/static/heyi-256.png" />
+    <meta name="apple-mobile-web-app-title" content="AI群" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <link rel="stylesheet" href="/static/web-login.css" />
+    <script defer src="/static/web-login.js"></script>
+  </head>
+  <body>
+    <main>
+      <h1>登录 AI群</h1>
+      <form id="loginForm" method="post" action="/api/web/login">
+        <label for="password">网页密码</label>
+        <input
+          id="password"
+          name="password"
+          type="password"
+          autocomplete="current-password"
+          autocapitalize="off"
+          spellcheck="false"
+          maxlength="128"
+          required
+          placeholder="输入密码"
+        />
+        <label class="remember"><input type="checkbox" id="remember" />记住这台设备 30 天</label>
+        <div id="loginError" role="alert" hidden></div>
+        <button id="login" type="submit">登录</button>
+      </form>
+      <small id="lifetime">临时登录最长 12 小时。公共设备用完请退出。</small>
+    </main>
+  </body>
+</html>

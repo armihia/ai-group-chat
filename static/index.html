@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="application-name" content="heyi-local" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"
+    />
+    <meta name="theme-color" content="#f0ede5" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#232521" media="(prefers-color-scheme: dark)" />
+    <title>AI群</title>
+    <link rel="icon" href="/static/logo.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/static/heyi-256.png" />
+    <meta name="apple-mobile-web-app-title" content="AI群" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <script src="/static/boot.js" type="module"></script>
+  </head>
+  <body>
+    <section id="startup" role="status">
+      <span id="startupStatus">正在打开讨论…</span>
+      <a id="startupReload" href="">重新加载</a>
+    </section>
+    <div id="layout" class="info-closed" hidden>
+      <aside id="left">
+        <div class="brand">
+          <button
+            id="archiveBack"
+            class="icon"
+            data-i="back"
+            data-do="archives"
+            hidden
+            aria-label="返回讨论列表"
+          ></button>
+          <h2 id="roomListTitle" class="ell">我的讨论</h2>
+          <button data-do="new" class="new" data-i="compose" aria-label="新建讨论" title="新建讨论">
+            新建
+          </button>
+          <button data-do="hide" class="icon narrow" aria-label="关闭侧栏" data-i="x"></button>
+        </div>
+        <div class="search" data-i="search">
+          <input id="search" type="search" placeholder="搜索讨论" aria-label="搜索讨论" />
+        </div>
+        <button data-do="inbox" id="inboxButton" data-i="list" title="查看所有讨论的待办">
+          待办<span id="inboxCount" hidden></span>
+        </button>
+        <nav id="rooms" aria-label="讨论列表"></nav>
+        <div id="bottom">
+          <button id="archiveButton" data-do="archives" aria-pressed="false" data-i="archive">
+            已归档<span id="archiveCount"></span>
+          </button>
+          <button id="webInfo" data-do="settingsPage" data-page="webAccess" hidden></button>
+          <button data-do="help" data-i="help">使用说明</button>
+        </div>
+      </aside>
+      <main>
+        <header>
+          <button
+            data-do="left"
+            id="listButton"
+            class="icon"
+            data-i="sidebar"
+            aria-label="讨论列表"
+            title="显示或收起讨论列表"
+            aria-controls="left"
+          ></button>
+          <div class="room-heading">
+            <div class="overview-title">
+              <h1 class="ell">
+                <button id="roomMenuButton" popovertarget="roomMenu" title="讨论信息与更多操作">
+                  <span id="roomName" class="ell"></span>
+                </button>
+              </h1>
+              <button
+                id="roomProgress"
+                disabled
+                data-do="roomProgress"
+                aria-haspopup="dialog"
+                title="查看本群进展、目标和分工"
+              >
+                进展
+              </button>
+            </div>
+            <div id="roomMenu" class="action-menu" popover="auto" aria-label="讨论信息">
+              <div class="room-status">
+                <span id="mode"></span><span id="schedule"></span><span id="depthStatus"></span>
+              </div>
+              <button data-do="usagePanel" id="usageButton" data-i="chart">查看用量</button>
+              <button data-do="export" data-i="download">导出聊天记录</button>
+            </div>
+          </div>
+          <button
+            data-do="roomFind"
+            id="roomFind"
+            disabled
+            class="icon"
+            data-i="search"
+            aria-label="查找本群记录"
+            aria-keyshortcuts="Control+k Meta+k"
+            title="查找本群记录 (Ctrl+K)"
+          ></button>
+          <button
+            id="settingsButton"
+            disabled
+            data-do="settings"
+            data-i="settings"
+            title="设置"
+            aria-label="设置"
+            aria-haspopup="dialog"
+          >
+            <small id="policyCount" hidden></small>
+          </button>
+          <button data-do="right" class="icon compact" data-i="group" aria-label="成员和文档"></button>
+          <button
+            id="toggleInfo"
+            class="icon"
+            data-do="toggleInfo"
+            data-i="inspector"
+            aria-label="打开群资料"
+            title="成员、额度、记忆、文档和开工"
+            aria-expanded="false"
+            aria-controls="right"
+          >
+            <span>群资料</span>
+          </button>
+        </header>
+        <div id="archivedNotice" hidden>
+          <span id="archiveLabel">已归档</span>
+          <button class="ghost" data-do="restoreCurrent">恢复到列表</button>
+        </div>
+        <div id="sourceBar" hidden>
+          <button id="sourceState" data-do="sourceInfo" title="查看项目上下文"></button>
+          <button id="getReply" data-do="returnReply" title="查看 Codex 原任务答复" hidden>查看回复</button>
+          <button id="takeBack" class="ghost" data-do="takeaway"></button>
+        </div>
+        <div id="warning" hidden></div>
+        <button id="pending" data-do="locate" hidden></button>
+        <section id="flow">
+          <div id="empty">
+            <img loading="lazy" src="/static/welcome.svg" width="202" height="137" alt="" />
+            <h1>想讨论什么？</h1>
+            <p id="welcome"></p>
+            <div class="starters">
+              <button data-do="freshView" id="freshView" data-i="light" hidden>换个角度看</button>
+              <button data-do="findGap" id="findGap" data-i="search" hidden>找遗漏</button>
+              <button data-do="idea" data-i="light">推敲想法</button>
+              <button data-do="scale" data-i="list">检查量表</button>
+              <button data-do="compare" data-i="compare">比较方案</button>
+            </div>
+          </div>
+          <section id="log" aria-label="讨论记录"></section>
+          <div id="live"></div>
+        </section>
+        <footer>
+          <div id="readingTools">
+            <button id="readingBack" data-do="readingBack" data-i="back" hidden>返回刚才位置</button>
+            <button id="jump" data-do="jump" data-i="down" hidden>回到底部</button>
+          </div>
+          <div id="controls"></div>
+          <button id="viewOnly" data-do="settingsPage" data-page="webAccess" hidden>
+            这台设备仅可查看 · 管理连接
+          </button>
+          <section class="composer">
+            <div id="mentionList" role="listbox" aria-label="群成员" hidden></div>
+            <div id="reply" hidden></div>
+            <div id="mentionModels" hidden></div>
+            <div id="materials" hidden></div>
+            <div id="libraryDraft" hidden>
+              <div id="draftFiles"></div>
+              <small>发送后存入本群文档库，所有成员可见</small>
+            </div>
+            <div class="toolbar">
+              <input type="file" id="filePicker" multiple hidden />
+              <button
+                id="addTools"
+                class="icon"
+                popovertarget="composeMenu"
+                data-i="plus"
+                aria-label="添加文件和更多操作"
+                title="添加文件、预览、开工和只记录"
+              ></button>
+              <div id="composeMenu" popover="auto" class="action-menu" aria-label="消息工具" data-above>
+                <button data-do="attach" data-i="clip" title="也可以粘贴或拖入文件">添加文件或图片</button>
+                <button
+                  id="contextPreview"
+                  data-do="contextPreview"
+                  data-i="layers"
+                  disabled
+                  aria-label="上下文预览"
+                  aria-haspopup="dialog"
+                >
+                  预览参考资料
+                </button>
+                <button data-do="brief" data-i="file">开工文档</button>
+                <button data-do="target" data-name="save" title="只记录，不请 AI 回复" data-i="mute">
+                  只记录
+                </button>
+              </div>
+              <button data-do="mention" aria-label="提及成员" title="提及成员">@</button>
+              <button id="cancelSave" data-do="cancelSave" hidden aria-label="取消只记录" data-i="x">
+                只记录
+              </button>
+              <textarea
+                id="draft"
+                readonly
+                aria-label="群聊输入框"
+                aria-autocomplete="list"
+                aria-controls="mentionList"
+                rows="1"
+                maxlength="24000"
+                placeholder="正在打开讨论…"
+                aria-keyshortcuts="Enter Shift+Enter"
+              ></textarea>
+              <div class="reading-actions" role="group" aria-label="解释和总结">
+                <button id="explainChosen" data-do="explainSelection" data-i="passage" hidden>
+                  解释选句
+                </button>
+                <button
+                  id="explainRecent"
+                  data-do="explainSelection"
+                  data-i="passage"
+                  aria-label="解释上条"
+                  hidden
+                >
+                  解释
+                </button>
+                <button id="explain" data-do="explain" data-i="digest" disabled>总结</button>
+              </div>
+              <button
+                class="primary"
+                id="send"
+                data-do="send"
+                title="Enter 发送，Shift + Enter 换行"
+                disabled
+              >
+                发送
+              </button>
+            </div>
+          </section>
+        </footer>
+      </main>
+      <aside id="right">
+        <div id="sideTabs">
+          <button data-do="people" id="peopleTab" class="picked" title="成员与讨论文档">成员</button>
+          <button data-do="memory" id="memoryTab">记忆</button>
+          <button data-do="library" id="libraryTab">文档库</button>
+          <button data-do="desk" id="workTab">开工</button>
+          <button class="icon compact" data-do="hide" data-i="x" aria-label="关闭侧栏"></button>
+        </div>
+        <div id="peoplePane">
+          <div class="heading">
+            <h2>成员与额度</h2>
+            <button
+              class="icon"
+              data-do="refresh"
+              data-i="refresh"
+              aria-label="刷新模型与额度"
+              title="刷新模型与额度"
+            ></button>
+          </div>
+          <div id="members"></div>
+          <section class="papers">
+            <div class="heading">
+              <h2>讨论文档</h2>
+              <button
+                class="icon"
+                data-do="documentList"
+                data-i="sliders"
+                title="整理过期文档"
+                aria-label="整理过期文档"
+              ></button>
+              <button
+                class="icon"
+                data-do="newDiscussionDoc"
+                data-i="plus"
+                title="新增讨论文档"
+                aria-label="新增讨论文档"
+              ></button>
+              <button
+                class="icon"
+                data-do="write"
+                data-i="edit"
+                title="手写开工文档"
+                aria-label="手写开工文档"
+              ></button>
+            </div>
+            <div id="documents"></div>
+          </section>
+        </div>
+        <section id="memoryPane" hidden>
+          <div class="heading">
+            <h2>本群记忆</h2>
+            <button data-do="memoryBook" class="skill-link" title="预览并导出本群的目标、约定、要求和来源">
+              讨论手册
+            </button>
+            <button
+              data-do="memoryNew"
+              class="icon"
+              title="新增记忆"
+              aria-label="新增记忆"
+              data-i="plus"
+            ></button>
+          </div>
+          <input
+            id="memoryFilter"
+            class="field"
+            type="search"
+            aria-label="搜索本群记忆"
+            placeholder="搜记忆、M 编号或来源 #编号"
+          />
+          <div id="memoryScopes" role="group" aria-label="筛选记忆"></div>
+          <button class="context-open" data-do="contextSearch" data-i="search">
+            检索本群上下文<small></small>
+          </button>
+          <div id="memoryList"></div>
+        </section>
+        <section id="libraryPane" hidden>
+          <div class="heading">
+            <h2>文档库 <small id="libraryCount"></small></h2>
+            <button
+              class="icon"
+              data-do="attach"
+              data-i="plus"
+              aria-label="添加资料"
+              title="添加资料到输入框"
+            ></button>
+          </div>
+          <button id="knowledgeButton" data-do="knowledge">服务器知识库</button>
+          <button class="context-open" data-do="contextSearch" data-i="search">
+            检索本群上下文<small></small>
+          </button>
+          <div id="libraryCategories" class="choice" hidden></div>
+          <div class="search" data-i="search" id="fileSearch" hidden>
+            <input id="librarySearch" placeholder="搜索文件名" aria-label="搜索文件名" />
+          </div>
+          <div id="libraryList"></div>
+        </section>
+        <section id="taskSide" hidden>
+          <div id="taskTop">
+            <div class="row">
+              <h2>开工进度</h2>
+            </div>
+            <select id="taskPick" aria-label="选择开工任务"></select>
+          </div>
+          <div id="workScroll">
+            <div id="taskInfo"></div>
+            <button class="primary" id="workQuestion" data-do="locate" hidden>回答开工提问</button>
+            <div id="workLive" class="raw"></div>
+            <div id="workFiles"></div>
+            <div id="filePreview" hidden></div>
+            <div id="workBrief"></div>
+            <div id="workProgress"></div>
+            <div id="workReport"></div>
+          </div>
+          <div id="taskActions">
+            <div class="row">
+              <button data-do="quoteWork" data-i="quote">引用选段到群里</button>
+              <button data-do="stopWork" id="stopWork" class="toRight danger">停止执行</button>
+            </div>
+            <div id="guideArea">
+              <textarea
+                id="workGuide"
+                rows="3"
+                maxlength="24000"
+                aria-label="引导项目执行"
+                placeholder="写下调整要求，或把群里的讨论选段拖到这里…"
+              ></textarea>
+              <div class="row">
+                <small id="guideTip"></small
+                ><button class="primary toRight" data-do="sendGuide">发送引导</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </aside>
+    </div>
+    <div id="veil" data-do="hide" hidden></div>
+    <div id="bubbleMenu" role="menu" aria-label="消息操作" hidden></div>
+    <dialog id="modal"></dialog>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>

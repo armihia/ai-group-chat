@@ -1,0 +1,13 @@
+{
+  "name": "ai-group-chat",
+  "private": true,
+  "license": "SEE LICENSE IN LICENSE",
+  "scripts": {
+    "build": "node tools/prepare-web.cjs && node tools/build-web.cjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.27.2",
+    "katex": "0.16.22",
+    "mermaid": "11.12.0"
+  }
+}

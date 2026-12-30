@@ -1,0 +1,143 @@
+/* 以亚麻纸色区分层次，彩色只提示发言者、选择和状态。 */
+:root {
+  color-scheme: light dark;
+  --canvas: #fbfaf6;
+  --paper: #fffefa;
+  --sidebar: #f0ede5;
+  --panel: #f6f4ee;
+  --soft: #f1eee6;
+  --track: #e6e3da;
+  --line: #e0ddd3;
+  --edge: #cbc9bd;
+  --ink: #31342f;
+  --secondary: #4c5149;
+  --muted: #666960;
+  --action: #526b5d;
+  --action-hover: #41594b;
+  --on-action: #fffef9;
+  --accent: #405f4c;
+  --accent-ink: #304d3d;
+  --accent-soft: #e4ece2;
+  --selection: #d9e4d8;
+  --focus: #63816e;
+  --focus-ring: #56796123;
+  --sage: #74907a;
+  --mist: #e9eef0;
+  --mist-ink: #455e6e;
+  --mist-mark: #748e9e;
+  --clay: #f4eae3;
+  --clay-ink: #89583e;
+  --clay-mark: #b38065;
+  --lilac: #eae6ee;
+  --lilac-ink: #645771;
+  --wheat: #f7efda;
+  --wheat-ink: #805725;
+  --wheat-edge: #ddc7a3;
+  --danger: #994737;
+  --danger-soft: #f6e7e0;
+  --notification: #b9493e;
+  --avatar: #515953;
+  --thumb: #fffefa;
+  --off: #a3a59d;
+  --toast: #383e36;
+  --toast-ink: #fffefa;
+  --hover: #4e4a3810;
+  --press: #4e4a381c;
+  --shade: #322f2547;
+  --shadow: #433c2910;
+  --shadow-deep: #322e2025;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --canvas: #232521;
+    --paper: #2f322e;
+    --sidebar: #1d1f1c;
+    --panel: #282a26;
+    --soft: #343630;
+    --track: #41433d;
+    --line: #42453e;
+    --edge: #63665b;
+    --ink: #f1eee6;
+    --secondary: #d7d8cd;
+    --muted: #bcbfb4;
+    --action: #b0cbb4;
+    --action-hover: #c6d9c4;
+    --on-action: #203226;
+    --accent: #bbd4bd;
+    --accent-ink: #d5e8d6;
+    --accent-soft: #354339;
+    --selection: #3c4e40;
+    --focus: #a9c8ad;
+    --focus-ring: #abc5a42a;
+    --sage: #92b39b;
+    --mist: #303b40;
+    --mist-ink: #bed3dd;
+    --mist-mark: #95b5c5;
+    --clay: #42342e;
+    --clay-ink: #efc0a4;
+    --clay-mark: #dca98b;
+    --lilac: #3c3641;
+    --lilac-ink: #d7c4df;
+    --wheat: #433a2a;
+    --wheat-ink: #edcc98;
+    --wheat-edge: #7e684a;
+    --danger: #ffbcac;
+    --danger-soft: #49332f;
+    --notification: #bd503f;
+    --avatar: #555f56;
+    --off: #696e66;
+    --toast: #e3e6da;
+    --toast-ink: #282c25;
+    --hover: #efeada12;
+    --press: #efeada23;
+    --shade: #11120eb0;
+    --shadow: #10120f26;
+    --shadow-deep: #10120f66;
+  }
+}
+@media (prefers-contrast: more) {
+  :root {
+    --muted: var(--ink);
+    --secondary: var(--ink);
+    --edge: var(--ink);
+    --line: color-mix(in srgb, var(--ink) 60%, var(--paper));
+    --focus: var(--ink);
+  }
+  [aria-current="page"],
+  [aria-pressed="true"],
+  .picked {
+    outline: 1px solid currentColor;
+    outline-offset: -2px;
+  }
+}
+@media (forced-colors: active) {
+  button,
+  input,
+  textarea,
+  select,
+  .message,
+  .composer {
+    border: 1px solid ButtonText;
+  }
+  [aria-current="page"],
+  [aria-pressed="true"],
+  [aria-checked="true"],
+  .picked {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  dialog::backdrop {
+    backdrop-filter: none !important;
+  }
+}
+::selection {
+  color: var(--on-action);
+  background: var(--action);
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
