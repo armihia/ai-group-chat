@@ -110,6 +110,41 @@ def test_alerts_only_committed_events(tmp_path):
     db.db.close()
 
 
+def test_window_close_action_is_desktop_only(local):
+    with sync_playwright() as p:
+        browser = p.chromium.launch(channel="chrome", headless=True)
+        page = browser.new_page(viewport={"width": 980, "height": 680})
+        page.goto(local)
+        open_settings(page, "notifications")
+        expect(page.locator("#desktopCloseMode")).to_have_count(0)
+        page.add_init_script("""
+            window.closeEvents = [];
+            window.chrome.webview = {
+                addEventListener() {},
+                postMessage(data) {
+                    if (data.type === "closeMode") window.closeEvents.push(data.mode);
+                }
+            };
+        """)
+        page.reload()
+        open_settings(page, "notifications")
+        mode = page.get_by_role("combobox", name="关闭窗口时")
+        expect(mode).to_have_value("tray")
+        assert page.evaluate("window.closeEvents") == ["tray"]
+        for value in ("taskbar", "exit", "tray"):
+            mode.select_option(value)
+            with page.expect_request("**/api/notifications") as request:
+                page.locator("[data-do=saveAlerts]").click()
+            assert "desktopCloseMode" not in request.value.post_data_json
+            expect(page.locator("#modal")).to_be_hidden()
+            assert page.evaluate("window.closeEvents.at(-1)") == value
+            page.reload()
+            open_settings(page, "notifications")
+            expect(mode).to_have_value(value)
+            assert page.evaluate("window.closeEvents") == [value]
+        browser.close()
+
+
 def test_card_in_browser(local):
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="chrome")

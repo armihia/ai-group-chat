@@ -1,4 +1,4 @@
-import { dialog, esc, input } from "./ui.js";
+import { dialog, esc, input, option, select } from "./ui.js";
 const host = Reflect.get(window, "chrome")?.webview;
 const categories = [
   ["answer", "回复和文档（仅提示音与红点）"],
@@ -14,6 +14,15 @@ const modes = [
   ["preview", "弹窗显示讨论名称和内容摘要"],
 ];
 const desktop = [["archive_on_close", "自动归档临时讨论"]];
+const closeModes = [
+  ["tray", "收起到托盘"],
+  ["taskbar", "最小化到任务栏"],
+  ["exit", "退出桌面版"],
+];
+function closeMode() {
+  const saved = localStorage.getItem("desktopCloseMode");
+  return closeModes.some(([mode]) => mode === saved) ? saved : "tray";
+}
 function bridge(message) {
   host?.postMessage(message);
 }
@@ -23,6 +32,7 @@ export function currentRoom(room) {
 export function setupDesktop({ load, data, toast, desk, locate, mark, openReminders, openDecision }) {
   window.addEventListener("shutdown", () => bridge({ type: "shutdown" }));
   if (!host) return;
+  bridge({ type: "closeMode", mode: closeMode() });
   async function navigate(message) {
     if (message.type === "unread") {
       mark(message.rooms);
@@ -71,11 +81,20 @@ export function alertsPanel({ data, post, open, btn, footer, end, toast }) {
     open(
       "桌面与提醒",
       `
-      <h3>退出桌面版</h3>
-      <div class="alert-options">${entries(desktop)}</div>
-      <p>有未读、待办或正在运行的讨论会保留。最小化和关闭网页不触发归档。</p>
+      <h3>桌面版</h3>
+      <div class="alert-options">
+        ${
+          host
+            ? `<label class="alert-option">关闭窗口时<select id="desktopCloseMode">
+          ${closeModes.map(([mode, label]) => option(mode, label, mode === closeMode())).join("")}
+        </select></label>`
+            : ""
+        }
+        ${entries(desktop)}
+      </div>
+      <p>仅退出桌面版时归档。有未读、待办或正在运行的讨论会保留。</p>
       <h3>提醒事项</h3>
-      <p>${host ? "最小化后仍有提醒。退出桌面版后，后台任务继续运行。" : "打开桌面版「AI群.exe」后即可收到弹窗和提示音。"}</p>
+      <p>${host ? "收起后仍有提醒。单击任务栏右侧的托盘图标可恢复窗口，右键可退出 AI群。" : "打开桌面版「AI群.exe」后即可收到弹窗和提示音。"}</p>
       <div class="alert-options">${entries(categories)}</div>
       <h3>提醒方式</h3>
       <div class="alert-options">${entries(modes)}</div>
@@ -90,7 +109,12 @@ export function alertsPanel({ data, post, open, btn, footer, end, toast }) {
       bridge({ type: "test", ...v });
       return;
     }
+    const mode = host && select("desktopCloseMode").value;
     await post("/api/notifications", values());
+    if (mode) {
+      localStorage.setItem("desktopCloseMode", mode);
+      bridge({ type: "closeMode", mode });
+    }
     end();
     toast("已保存桌面与提醒设置");
   };

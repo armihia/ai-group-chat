@@ -69,6 +69,8 @@ internal sealed class MainWindow : Form
     private static extern nint GetForegroundWindow();
     private bool InFront => Visible && WindowState != FormWindowState.Minimized && GetForegroundWindow() == Handle;
     private bool quitting, polling, loaded, archiving;
+    private bool exitRequested;
+    private string closeMode = "tray";
     private long? cursor;
     private string room = "";
     private Alert? pending;
@@ -98,9 +100,9 @@ internal sealed class MainWindow : Form
         loading.BringToFront();
         var menu = new ContextMenuStrip();
         menu.Items.Add("打开 AI群", null, (_, _) => Reveal());
-        menu.Items.Add("提醒设置", null, (_, _) => { Reveal(); Send(new { type = "settings" }); });
+        menu.Items.Add("桌面与提醒", null, (_, _) => { Reveal(); Send(new { type = "settings" }); });
         menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add("退出 AI群", null, (_, _) => Close());
+        menu.Items.Add("退出 AI群", null, (_, _) => { exitRequested = true; Close(); });
         tray = new NotifyIcon { Icon = Icon, Text = "AI群", ContextMenuStrip = menu, Visible = true };
         tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) Reveal(); };
         timer.Tick += async (_, _) => await Poll();
@@ -198,7 +200,7 @@ internal sealed class MainWindow : Form
                 {
                     loaded = true;
                     loading.Hide();
-                    Browser.Focus();
+                    if (Visible) Browser.Focus();
                     Send(new { type = "unread", rooms = unread.ToArray() });
                     if (pending != null) OpenAlert(pending);
                 }
@@ -241,6 +243,10 @@ internal sealed class MainWindow : Form
                     bool popup = value.TryGetProperty("popup", out var p) && p.ValueKind == JsonValueKind.True;
                     bool sound = value.TryGetProperty("sound", out var s) && s.ValueKind == JsonValueKind.True;
                     Notify(new Alert(0, room, "decision", "AI群提醒测试", 0, "点击这里回到讨论室", "AI群"), popup, sound);
+                    break;
+                case "closeMode":
+                    if (value.TryGetProperty("mode", out var mode) && mode.GetString() is "tray" or "taskbar" or "exit")
+                        closeMode = mode.GetString()!;
                     break;
                 case "shutdown":
                     Quit();
@@ -319,6 +325,7 @@ internal sealed class MainWindow : Form
 
     internal void Reveal()
     {
+        if (quitting || IsDisposed) return;
         if (!Visible) Show();
         if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
         Activate(); Browser.Focus();
@@ -350,15 +357,26 @@ internal sealed class MainWindow : Form
     {
         base.OnFormClosing(e);
         if (e.Cancel) return;
-        if (archiving) { e.Cancel = true; return; }
-        if (loaded && !quitting && e.CloseReason == CloseReason.UserClosing)
+        if (e.CloseReason == CloseReason.UserClosing)
         {
-            e.Cancel = true;
-            archiving = quitting = true;
-            timer.Stop();
-            Hide();
-            _ = ArchiveTemporaryRooms();
-            return;
+            if (archiving) { e.Cancel = true; return; }
+            // 收起窗口时保留原页面、未读状态和提醒轮询。只有真正退出才归档。
+            if (!quitting && !exitRequested && closeMode != "exit")
+            {
+                e.Cancel = true;
+                if (closeMode == "taskbar") WindowState = FormWindowState.Minimized;
+                else Hide();
+                return;
+            }
+            if (loaded && !quitting)
+            {
+                e.Cancel = true;
+                archiving = quitting = true;
+                timer.Stop();
+                Hide();
+                _ = ArchiveTemporaryRooms();
+                return;
+            }
         }
         quitting = true;
         timer.Stop(); timer.Dispose(); closed.Cancel();
