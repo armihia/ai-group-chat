@@ -190,6 +190,8 @@ class Settings(BaseModel):
     free_rules: FreeRules = Field(default_factory=FreeRules)
     ask_on_dispute: bool = False
     semantic_enabled: bool = True
+    web_search: bool = True
+    quick_check: bool = True
     project_files: bool = True
     project_history: bool = True
     summary_member: Agent = "codex"

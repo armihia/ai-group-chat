@@ -12,7 +12,7 @@ const groups = [
         "preferences",
         "讨论偏好",
         "sliders",
-        "名称 标题 重命名 短聊 深入 详略 总结 解释 提示词 prompt 选句 选项 工作回报 默认模型 向我提问 分歧 争议 裁定 全自动 自动交付 长期目标 讨论文档 过期 折叠 删除",
+        "名称 标题 重命名 短聊 深入 详略 总结 解释 提示词 prompt 选句 选项 工作回报 默认模型 向我提问 分歧 争议 裁定 全自动 自动交付 长期目标 讨论文档 过期 折叠 删除 联网搜索 查资料 运行代码 小规模验证 算例 python 沙箱",
       ],
       [
         "schedule",
@@ -120,6 +120,15 @@ function preferences(data) {
     ${row("过期讨论文档", "", `<button data-do="documentList">${{ all: "全部显示", fold: "自动折叠", hide: "自动从列表移除" }[cfg.document_list?.mode || "fold"]}${icon("right")}</button>`)}
     ${row("回答详略", "成员有单独要求时，以分工为准。", `<div class="choice" id="style">${["short", "detailed"].map((v) => `<button data-do="style" data-name="${v}" class="${cfg.style === v ? "picked" : ""}" aria-pressed="${cfg.style === v}">${v === "short" ? "短聊" : "深入"}</button>`).join("")}</div>`)}
   </section>
+  ${
+    data.quickCheckAvailable !== undefined
+      ? `<h3>讨论工具</h3>
+  <section class="preference-section">
+    ${row("联网查资料", "需要核对事实时，成员可用客户端搜索公开资料并附上来源。", toggle("discussionWeb", "联网查资料", cfg.web_search))}
+    ${row("小规模验证", data.quickCheckAvailable ? "每次发言可运行一个 Python 小算例，限 1 秒和 16 MB，无法访问项目或网络。" : "尚未安装验证环境。请在本机更新依赖后重启服务。", data.quickCheckAvailable ? toggle("discussionCheck", "小规模验证", cfg.quick_check) : "<small>未安装</small>")}
+  </section>`
+      : ""
+  }
   <h3>总结与自动化</h3>
   <section class="preference-section">
     ${row("默认总结模型", "用于总结讨论、解释选项和解读回报。", `<select id="summaryChoice" aria-label="默认总结模型">${summaryOptions(data)}</select>`)}
@@ -386,6 +395,8 @@ export function settingsCenter({ data, save, post, toast, job, show }) {
         return toast(next ? "已开启自动记忆" : "已关闭自动识别，仍可手动保存");
       }
       if (b.id === "useSemantic") return save({ semantic_enabled: next });
+      if (b.id === "discussionWeb") return save({ web_search: next });
+      if (b.id === "discussionCheck") return save({ quick_check: next });
       if (b.id === "askOnDispute") {
         if (next) $("autoMode")?.setAttribute("aria-checked", "false");
         await save({ ask_on_dispute: next });

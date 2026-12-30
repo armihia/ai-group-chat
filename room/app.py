@@ -26,6 +26,7 @@ from .cli import Json, read_usage
 from .usage import local_usage
 from .continuity import handbook, handover, planned_turns, roadmap
 from .dialogue import Hub, READING_DEFAULTS
+from .discussion_tools import runtime as check_runtime
 from .goal_cycle import GoalCycle
 from .automatic import Flow
 from .turn_context import preview as preview_context
@@ -596,6 +597,7 @@ def make_app(base: Path = ROOT / ".data", probe: bool = True, hub: Hub | None = 
                 "messages": messages,
                 "explainById": True,
                 "canReexplain": True,
+                "quickCheckAvailable": check_runtime() is not None,
                 "continueFrom": continuation["id"] if continuation else None,
                 "library": catalog,
                 "memory": entries,
@@ -1192,7 +1194,7 @@ def make_app(base: Path = ROOT / ".data", probe: bool = True, hub: Hub | None = 
         title = form.name
         if form.changed is None:
             # 旧客户端保存整份设置时，不要清空本群已写好的提示词。
-            for field in READING_DEFAULTS:
+            for field in (*READING_DEFAULTS, "web_search", "quick_check"):
                 if field not in new.model_fields_set:
                     setattr(new, field, previous[field])
         else:
@@ -1212,8 +1214,8 @@ def make_app(base: Path = ROOT / ".data", probe: bool = True, hub: Hub | None = 
             raise ValueError("请在电脑本机修改项目关联")
         if new.claude_channel != previous["claude_channel"]:
             raise ValueError("Claude 渠道已变化，请刷新后再修改设置")
-        if form.changed and set(form.changed) <= READING_DEFAULTS.keys() and title == room["name"]:
-            # 提示词只属于当前讨论。无需重写关联项目的聊天副本或重建索引。
+        if form.changed and set(form.changed) <= {*READING_DEFAULTS, "web_search", "quick_check"} and title == room["name"]:
+            # 讨论工具和提示词只属于当前讨论，无需重写项目副本或重建索引。
             db.update(rid, title, new)
             hub.changed(True)
             return settings_result(rid, revision)

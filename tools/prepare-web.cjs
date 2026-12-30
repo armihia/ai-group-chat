@@ -2,7 +2,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const root = path.resolve(__dirname, "..");
-const modules = path.join(root, "node_modules");
+const modules = process.env.AI_GROUP_NODE_MODULES || path.join(root, "node_modules");
 const vendor = path.join(root, "static", "vendor");
 
 function copy(pkg, file, target = file) {

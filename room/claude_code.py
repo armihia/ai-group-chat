@@ -47,6 +47,8 @@ class ClaudeCode(StreamCLI):
         tools = "Read,Glob,Grep"
         if self.write:
             tools += ",Edit,Write"
+        elif self.discussion.web:
+            tools += ",WebSearch,WebFetch"
         args = [
             "-p",
             "--safe-mode",
@@ -65,6 +67,8 @@ class ClaudeCode(StreamCLI):
         ]
         if not self.write:
             args.append("--no-session-persistence")
+            if self.discussion.web:
+                args.extend(["--allowedTools", "WebSearch,WebFetch"])
         elif self.resume_id:
             args += ["--resume", self.resume_id]
         if model and model != "default":
@@ -108,6 +112,11 @@ class ClaudeCode(StreamCLI):
                 and event.get("content_block", {}).get("type") == "tool_use"
             ):
                 tool = event["content_block"].get("name")
+                if self.discussion.web and tool in ("WebSearch", "WebFetch"):
+                    key = event["content_block"].get("id") or str(event.get("index", tool))
+                    self.discussion.web_event(key, "web" if tool == "WebSearch" else "page")
+                    self.notify("step", "正在查询公开资料" if tool == "WebSearch" else "正在阅读公开网页")
+                    return None
                 self.notify("step", "正在修改项目文件" if tool in ("Edit", "Write") else "正在核对资料")
         elif kind == "assistant" and not self.streaming:
             blocks = (packet.get("message") or {}).get("content") or []

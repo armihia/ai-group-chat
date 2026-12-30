@@ -50,10 +50,33 @@ const row = (entry) => `<button class="memory-row" data-do="memoryEdit" data-id=
   <b>${esc(entry.displayTitle || entry.title)}</b>${entry.body !== entry.title ? `<span>${esc(entry.body)}</span>` : ""}
   <small>${esc(author(entry.author))}${entry.sources.length ? " · 消息 " + entry.sources.map((i) => "#" + i).join("、") : ""}${entry.file ? " · 资料 #" + entry.file + (entry.reading === "full" ? " 全文" : " 检索") : ""}</small></button>`;
 
+function toolReceipt(tools = []) {
+  if (!tools.length) return "";
+  const calls = tools.filter((t) => t.kind === "web" || t.kind === "page");
+  const web = calls.length
+    ? `<div class="chunk"><b>联网查询 · ${calls.length} 次</b><p>记录来自客户端的工具事件。请结合发言中的来源核对结果。${calls.some((t) => t.failed) ? "有请求未完成。" : ""}</p></div>`
+    : "";
+  const checks = tools
+    .filter((t) => t.kind === "python")
+    .map(
+      (t) =>
+        `<details class="chunk" open><summary>Python 算例 · ${t.ok ? "已运行" : "未完成"}</summary>
+      ${t.code ? `<pre class="raw">${esc(t.code)}</pre>` : ""}
+      <b>${t.ok ? "实际输出" : "未完成的原因"}</b><pre class="raw">${esc(t.output)}</pre>
+    </details>`,
+    )
+    .join("");
+  return `<h3>本次工具记录</h3>${web}${checks}`;
+}
+
 export function receiptButton(m) {
   const info = m.contextInfo;
   if (!info) return "";
   const pieces = [];
+  const queries = info.tools?.filter((t) => t.kind === "web" || t.kind === "page").length;
+  if (queries) pieces.push("联网查询 " + queries);
+  const check = info.tools?.find((t) => t.kind === "python");
+  if (check) pieces.push(check.ok ? "算例已运行" : "算例未完成");
   if (info.layers?.project)
     pieces.push(
       info.layers.project.sources.length
@@ -71,7 +94,7 @@ export function receiptButton(m) {
   if (!pieces.length && info.layers) pieces.push("上下文");
   if (!pieces.length && info.usageId) pieces.push("用量");
   return pieces.length
-    ? `<button class="receipt-badge" data-do="memoryReceipt" data-id="${m.id}" title="查看本次提供的记忆、约定和技能">${pieces.join(" · ")}</button>`
+    ? `<button class="receipt-badge" data-do="memoryReceipt" data-id="${m.id}" title="查看本次工具记录、记忆、约定和技能">${pieces.join(" · ")}</button>`
     : "";
 }
 
@@ -351,8 +374,9 @@ export function memoryPanel({ data, post, request, open, btn, footer, end, toast
       const info = data().messages.find((m) => m.id === id).contextInfo;
       const charter = data().roomCharter.versions.find((c) => c.id === info.charter);
       open(
-        "本次提供的上下文",
+        info.tools?.length ? "工具记录与上下文" : "本次提供的上下文",
         `
+        ${toolReceipt(info.tools)}
         ${info.usageId || info.layers?.inputChars ? btn("usagePanel", "查看本次用量", "ghost", `data-id="${id}"`) : ""}
         ${info.handoff ? btn("task", `交接自开工 #${info.handoff}`, "ghost", `data-id="${info.handoff}"`) : ""}
         ${charter ? `<details class="chunk"><summary>本群约定 #${charter.id} · 全文</summary><p class="raw">${esc(charter.body)}</p></details>` : ""}
