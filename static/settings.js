@@ -125,7 +125,14 @@ function preferences(data) {
       ? `<h3>讨论工具</h3>
   <section class="preference-section">
     ${row("联网查资料", "需要核对事实时，成员可用客户端搜索公开资料并附上来源。", toggle("discussionWeb", "联网查资料", cfg.web_search))}
-    ${row("小规模验证", data.quickCheckAvailable ? "每次发言可运行一个 Python 小算例，限 1 秒和 16 MB，无法访问项目或网络。" : "尚未安装验证环境。请在本机更新依赖后重启服务。", data.quickCheckAvailable ? toggle("discussionCheck", "小规模验证", cfg.quick_check) : "<small>未安装</small>")}
+    ${row("小规模验证", data.quickCheckAvailable ? "每次发言可运行一个隔离的 Python 算例，无法访问项目或网络。" : "尚未安装验证环境。请在本机更新依赖后重启服务。", data.quickCheckAvailable ? toggle("discussionCheck", "小规模验证", cfg.quick_check) : "<small>未安装</small>")}
+    ${
+      data.quickCheckAvailable && cfg.quick_check && cfg.check_limits
+        ? `<button class="preference-row prompt-entry" data-do="checkLimits">
+      <b>算例运行上限</b><span>${cfg.check_limits.seconds} 秒 · ${cfg.check_limits.memory_mb} MB${icon("right")}</span>
+    </button>`
+        : ""
+    }
   </section>`
       : ""
   }
@@ -293,6 +300,67 @@ export function settingsCenter({ data, save, post, toast, job, show }) {
       }
     }
   }
+  function editCheckLimits() {
+    const { room, webDevice } = data();
+    const limits = room.settings.check_limits;
+    if (webDevice?.permission === "view" || !limits || !room.settings.quick_check) return;
+    present(
+      "算例运行上限",
+      `<form id="checkLimitsEditor">
+        <div class="check-limit-fields">
+          <label>最长运行时间（秒）
+            <input id="checkSeconds" class="field" type="number" inputmode="numeric" min="1" max="300" required value="${limits.seconds}">
+            <small>1–300 秒</small>
+          </label>
+          <label>最多使用内存（MB）
+            <input id="checkMemory" class="field" type="number" inputmode="numeric" min="16" max="2048" required value="${limits.memory_mb}">
+            <small>16–2048 MB</small>
+          </label>
+        </div>
+        <p>按单个算例计，从本群下一次发言起生效。多个群同时验证时，内存用量会叠加。</p>
+        <div class="actions">
+          <button type="button" class="ghost" id="resetCheckLimits">恢复默认</button>
+          <button type="submit" class="primary" id="saveCheckLimits" disabled>保存</button>
+        </div>
+      </form>`,
+    );
+    const editor = $("checkLimitsEditor");
+    const seconds = input("checkSeconds");
+    const memory = input("checkMemory");
+    const submit = /** @type {HTMLButtonElement} */ ($("saveCheckLimits"));
+    function update() {
+      dirty = seconds.valueAsNumber !== limits.seconds || memory.valueAsNumber !== limits.memory_mb;
+      submit.disabled = !dirty || !seconds.validity.valid || !memory.validity.valid;
+    }
+    editor.oninput = update;
+    $("resetCheckLimits").onclick = () => {
+      seconds.value = "1";
+      memory.value = "16";
+      update();
+    };
+    editor.onsubmit = async (event) => {
+      event.preventDefault();
+      if (submit.disabled || data().room.id !== room.id) return;
+      const check_limits = { seconds: seconds.valueAsNumber, memory_mb: memory.valueAsNumber };
+      submit.disabled = true;
+      const reset = /** @type {HTMLButtonElement} */ ($("resetCheckLimits"));
+      seconds.disabled = memory.disabled = reset.disabled = true;
+      try {
+        await persist(() => save({ check_limits }));
+        if (!editor.isConnected) return;
+        dirty = false;
+        await navigate("preferences");
+        document
+          .querySelector('#settingsBody [data-do="checkLimits"]')
+          ?.scrollIntoView({ block: "nearest" });
+      } catch (error) {
+        seconds.disabled = memory.disabled = reset.disabled = false;
+        update();
+        toast(error.message);
+      }
+    };
+  }
+
   async function editPrompts(focus) {
     if (data().webDevice?.permission === "view") return;
     if (!box.open || !$("settingsBody")) await navigate("preferences");
@@ -379,7 +447,9 @@ export function settingsCenter({ data, save, post, toast, job, show }) {
   }
 
   function confirmClose() {
-    return !$("readingPrompts") || !dirty || window.confirm("放弃未保存的提示词修改？");
+    if (!dirty) return true;
+    if ($("checkLimitsEditor")) return window.confirm("放弃未保存的算例上限？");
+    return !$("readingPrompts") || window.confirm("放弃未保存的提示词修改？");
   }
   box.addEventListener("cancel", (event) => {
     if (!confirmClose()) event.preventDefault();
@@ -457,7 +527,7 @@ export function settingsCenter({ data, save, post, toast, job, show }) {
     if (
       field instanceof HTMLElement &&
       field.closest("#settingsBody") &&
-      !field.closest(".instant-settings, #readingPrompts, #webPasswordForm") &&
+      !field.closest(".instant-settings, #readingPrompts, #checkLimitsEditor, #webPasswordForm") &&
       !field.matches(
         "[type=search],#skillFilter,#templateScope,#projectActor,#projectFilter,#project_files,#project_history,#project_shared,#webRole",
       )
@@ -474,5 +544,12 @@ export function settingsCenter({ data, save, post, toast, job, show }) {
     dirty = false;
   });
   window.addEventListener("rules-refresh", () => refresh());
-  return { navigate, present, editPrompts, confirmClose, control: (b) => persist(() => control(b)) };
+  return {
+    navigate,
+    present,
+    editPrompts,
+    editCheckLimits,
+    confirmClose,
+    control: (b) => persist(() => control(b)),
+  };
 }

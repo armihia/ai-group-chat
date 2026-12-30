@@ -17,6 +17,7 @@ from .archive import Archive, ARCHIVE_TOOL, generated_document, member_archive_r
 from . import brief_review, decisions, handoff, notebase, turn_retry
 from .cli import Agy, Codex, Json, Notify, agy_members, clean_error, describe
 from .claude_code import ClaudeCode, describe_cc
+from .discussion_tools import CheckLimits
 from .library import Library
 from .live_summary import LiveSummary, public_fragments
 from .context_layers import Layers, question_for
@@ -2149,7 +2150,8 @@ class Job:
                     cli.discussion.records.extend(previous_tools)
                     cli.discussion.used = any(entry["kind"] == "python" for entry in previous_tools)
                 cli.discussion.configure(
-                    prefs["web_search"], prefs["quick_check"], latest_request + "\n" + self.guidance
+                    prefs["web_search"], prefs["quick_check"], latest_request + "\n" + self.guidance,
+                    CheckLimits.model_validate(prefs["check_limits"]),
                 )
                 prompt += "\n" + cli.discussion.instruction(isinstance(cli, Codex))
                 if cli.discussion.used:

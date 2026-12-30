@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_vali
 from typing import Annotated, Literal
 
 from .cli import Json
+from .discussion_tools import CheckLimits
 from .file_io import CHUNK, write_content
 from .notebase import Mode as KnowledgeMode
 from .markup import selection_context
@@ -192,6 +193,7 @@ class Settings(BaseModel):
     semantic_enabled: bool = True
     web_search: bool = True
     quick_check: bool = True
+    check_limits: CheckLimits = Field(default_factory=CheckLimits)
     project_files: bool = True
     project_history: bool = True
     summary_member: Agent = "codex"

@@ -42,11 +42,27 @@ async def test_isolated_python_limits(tmp_path):
 
 
 @pytest.mark.asyncio
+async def test_user_limits_change_the_execution_budget():
+    if not dt.runtime():
+        pytest.skip("未安装可选的小规模验证环境")
+    large = dt.CheckLimits(seconds=8, memory_mb=128)
+    memory = "print(len('x' * 24_000_000))"
+    assert not (await dt.run_example(memory))[0]
+    assert await dt.run_example(memory, large) == (True, "24000000")
+    duration = "import time\nend=time.time()+1.25\nwhile time.time()<end:\n    pass\nprint(42)"
+    assert not (await dt.run_example(duration))[0]
+    assert await dt.run_example(duration, large) == (True, "42")
+
+
+@pytest.mark.asyncio
 async def test_codex_tools_check_turn_and_leave_work_alone(tmp_path, monkeypatch):
     client = Codex(lambda *_: None)
     client.library = tmp_path
     monkeypatch.setattr(dt, "runtime", lambda: True)
-    client.discussion.configure(True, True, "")
+    limits = dt.CheckLimits(seconds=30, memory_mb=256)
+    client.discussion.configure(True, True, "", limits)
+    for native in (False, True):
+        assert "30 秒、256 MB" in client.discussion.instruction(native)
     starts = []
 
     @asynccontextmanager
@@ -74,17 +90,20 @@ async def test_codex_tools_check_turn_and_leave_work_alone(tmp_path, monkeypatch
     client.event("item/completed", event)
     assert len(client.discussion.records) == 1 and "仅供检索" not in str(client.discussion.records)
 
-    async def result(code):
+    async def result(code, limits):
         assert code == "print(4)"
+        assert limits.memory_mb == 256 and limits.seconds == 30
         return True, "4"
 
     monkeypatch.setattr(dt, "run_example", result)
     request = {"threadId": "thread", "turnId": "turn", "tool": "run_small_python", "arguments": {"code": "print(4)"}}
+    assert not (await client.library_call({**request, "arguments": {"code": "print(4)", "seconds": 300}}))["success"]
     for other in ({"threadId": "other"}, {"turnId": "other"}, {"namespace": "other"}, {"arguments": {"code": "42", "cwd": "."}}):
         assert not (await client.library_call({**request, **other}))["success"]
     assert (await client.library_call(request))["success"]
     assert not (await client.library_call(request))["success"]
     assert client.discussion.records[-1]["output"] == "4"
+    assert client.discussion.records[-1]["limits"] == limits.model_dump()
     client.discussion.configure(True, True, "这次只想离线回答，不要跑代码")
     await client.run(tmp_path, "继续", "", "")
     assert starts[-1]["config"]["web_search"] == "disabled"
@@ -130,7 +149,7 @@ async def test_stream_check_is_one_conversation_and_not_ordinary_markdown(monkey
         calls.append(args[0])
         yield SimpleNamespace(stdin=Pipe(), stdout=respond()), []
 
-    async def run_example(code):
+    async def run_example(code, limits):
         assert code == "print(3 + 4)"
         return True, "7"
 
@@ -155,14 +174,19 @@ def test_old_settings_and_disabled_tools_remain_local(tmp_path):
         old = client.get("/api/state", params={"room": rid}).json()["room"]
         assert old["settings"]["web_search"] and old["settings"]["quick_check"]
         path = f"/api/rooms/{rid}/settings"
-        off = {"web_search": False, "quick_check": False}
+        assert old["settings"]["check_limits"] == {"seconds": 1, "memory_mb": 16}
+        for invalid in ({"seconds": 0}, {"seconds": 301}, {"memory_mb": 4}, {"memory_mb": 2049}, {"seconds": 1.2}):
+            assert client.post(path, json={"changed": ["check_limits"], "settings": {"check_limits": invalid}}).status_code == 422
+        off = {"web_search": False, "quick_check": False, "check_limits": {"seconds": 23, "memory_mb": 384}}
         client.post(path, json={"changed": list(off), "settings": off}).raise_for_status()
         client.post(path, json={"name": old["name"], "settings": {"style": "detailed"}}).raise_for_status()
         assert db.room(other)["settings"]["web_search"]
+        assert db.room(other)["settings"]["check_limits"]["seconds"] == 1
     reopened = Store(root)
     try:
         cfg = reopened.room(rid)["settings"]
         assert not cfg["web_search"] and not cfg["quick_check"]
+        assert cfg["check_limits"] == off["check_limits"]
         assert reopened.messages(rid)[0]["body"] == "保留原群"
     finally:
         reopened.db.close()
@@ -180,7 +204,8 @@ def test_ui_toggles_and_receipt(local, monkeypatch):
             await self.discussion.verify("print(2**3)")
         return "结果为 8。"
 
-    async def compute(_):
+    async def compute(_, limits):
+        assert limits.seconds == 15 and limits.memory_mb == 256
         return True, "8"
 
     monkeypatch.setattr(dt, "run_example", compute)
@@ -201,6 +226,17 @@ def test_ui_toggles_and_receipt(local, monkeypatch):
         page.set_default_timeout(8000)
         page.goto(local)
         expect(page.locator("#roomName")).not_to_be_empty()
+        open_settings(page, "preferences")
+        limit_row = page.locator('[data-do="checkLimits"]')
+        expect(limit_row).to_contain_text("1 秒 · 16 MB")
+        limit_row.click()
+        page.locator("#checkSeconds").fill("15")
+        page.locator("#checkMemory").fill("4096")
+        expect(page.locator("#saveCheckLimits")).to_be_disabled()
+        page.locator("#checkMemory").fill("256")
+        page.locator("#saveCheckLimits").click()
+        expect(limit_row).to_contain_text("15 秒 · 256 MB")
+        page.keyboard.press("Escape")
         page.locator("#draft").fill("@Codex 验证")
         page.locator("#send").click()
         receipt = page.locator(".receipt-badge").last
@@ -208,8 +244,15 @@ def test_ui_toggles_and_receipt(local, monkeypatch):
         expect(receipt).to_contain_text("算例已运行")
         receipt.click()
         expect(page.locator("#modal")).to_contain_text("print(2**3)")
+        expect(page.locator("#modal")).to_contain_text("本次上限 · 15 秒 · 256 MB")
         page.keyboard.press("Escape")
         open_settings(page, "preferences")
+        page.set_viewport_size({"width": 390, "height": 800})
+        limit_row.click()
+        assert page.locator("#settingsBody").evaluate("e => e.scrollWidth <= e.clientWidth + 1")
+        page.locator("#resetCheckLimits").click()
+        page.locator("#saveCheckLimits").click()
+        expect(limit_row).to_contain_text("1 秒 · 16 MB")
         for name in ("discussionWeb", "discussionCheck"):
             with page.expect_response("**/settings") as result:
                 page.locator("#" + name).click()

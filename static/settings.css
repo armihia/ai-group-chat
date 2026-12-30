@@ -320,6 +320,21 @@ dialog.settings-center {
   color: var(--accent);
   white-space: nowrap;
 }
+#checkLimitsEditor {
+  display: grid;
+  gap: 16px;
+}
+.check-limit-fields {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+}
+.check-limit-fields small {
+  color: var(--muted);
+}
+#resetCheckLimits {
+  margin-right: auto;
+}
 #readingPrompts {
   display: grid;
   gap: 20px;

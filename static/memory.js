@@ -61,6 +61,7 @@ function toolReceipt(tools = []) {
     .map(
       (t) =>
         `<details class="chunk" open><summary>Python 算例 · ${t.ok ? "已运行" : "未完成"}</summary>
+      ${t.limits ? `<small>本次上限 · ${Number(t.limits.seconds)} 秒 · ${Number(t.limits.memory_mb)} MB</small>` : ""}
       ${t.code ? `<pre class="raw">${esc(t.code)}</pre>` : ""}
       <b>${t.ok ? "实际输出" : "未完成的原因"}</b><pre class="raw">${esc(t.output)}</pre>
     </details>`,

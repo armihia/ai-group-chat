@@ -79,6 +79,9 @@ class DesktopExit(Form):
     unread: list[str] = Field(default_factory=list)
 
 
+DISCUSSION_PREFERENCES = {*READING_DEFAULTS, "web_search", "quick_check", "check_limits"}
+
+
 class Edit(Title):
     settings: Settings
     changed: list[str] | None = None
@@ -1193,10 +1196,11 @@ def make_app(base: Path = ROOT / ".data", probe: bool = True, hub: Hub | None = 
         new = form.settings
         title = form.name
         if form.changed is None:
-            # 旧客户端保存整份设置时，不要清空本群已写好的提示词。
-            for field in (*READING_DEFAULTS, "web_search", "quick_check"):
+            # 旧客户端全量保存时，保留它未识别的提示词及工具设置，包括结构化上限。
+            saved_preferences = Settings.model_validate(previous)
+            for field in DISCUSSION_PREFERENCES:
                 if field not in new.model_fields_set:
-                    setattr(new, field, previous[field])
+                    setattr(new, field, getattr(saved_preferences, field))
         else:
             # 手机和电脑可同时改不同选项。只合并这一页提交的字段，沿用此刻的其他设置。
             if not set(form.changed) <= new.model_fields_set:
@@ -1214,7 +1218,7 @@ def make_app(base: Path = ROOT / ".data", probe: bool = True, hub: Hub | None = 
             raise ValueError("请在电脑本机修改项目关联")
         if new.claude_channel != previous["claude_channel"]:
             raise ValueError("Claude 渠道已变化，请刷新后再修改设置")
-        if form.changed and set(form.changed) <= {*READING_DEFAULTS, "web_search", "quick_check"} and title == room["name"]:
+        if form.changed and set(form.changed) <= DISCUSSION_PREFERENCES and title == room["name"]:
             # 讨论工具和提示词只属于当前讨论，无需重写项目副本或重建索引。
             db.update(rid, title, new)
             hub.changed(True)

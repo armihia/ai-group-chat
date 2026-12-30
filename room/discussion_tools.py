@@ -11,6 +11,8 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+from pydantic import BaseModel, ConfigDict, Field
+
 from .credentials import redact
 
 MAX_CODE = 4000
@@ -30,6 +32,14 @@ TOOL = {
 }
 
 
+class CheckLimits(BaseModel):
+    """用户给单个算例分配的上限，模型的工具参数不能覆盖。"""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+    seconds: int = Field(default=1, ge=1, le=300)
+    memory_mb: int = Field(default=16, ge=16, le=2048)
+
+
 def runtime() -> Path | None:
     binary = "monty.exe" if os.name == "nt" else "monty"
     for directory in (
@@ -42,8 +52,9 @@ def runtime() -> Path | None:
     return None
 
 
-async def run_example(code: str) -> tuple[bool, str]:
+async def run_example(code: str, limits: CheckLimits | None = None) -> tuple[bool, str]:
     """仅调用 Monty。不给脚本挂载目录，不在宿主 Python 中求值。"""
+    limits = limits or CheckLimits()
     if not code.strip() or len(code) > MAX_CODE or "\0" in code or redact(code) != code:
         return False, "请提供不含凭据的短算例，最多 4000 字符。"
     binary = runtime()
@@ -53,7 +64,7 @@ async def run_example(code: str) -> tuple[bool, str]:
         source = Path(folder) / "example.py"
         source.write_text(code, encoding="utf-8")
         proc = await asyncio.create_subprocess_exec(
-            str(binary), "--max-feed-duration", "1", "--max-memory", "16MB",
+            str(binary), "--max-feed-duration", str(limits.seconds), "--max-memory", f"{limits.memory_mb}MB",
             "--max-recursion-depth", "64", "--max-total-sleep", "0",
             source.name, cwd=folder, stdin=asyncio.subprocess.DEVNULL,
             stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT, limit=8192,
@@ -63,14 +74,15 @@ async def run_example(code: str) -> tuple[bool, str]:
         assert proc.stdout
         data = bytearray()
         try:
-            async with asyncio.timeout(5):
+            # 外层只额外预留启动进程与回收输出的时间。
+            async with asyncio.timeout(limits.seconds + 4):
                 while part := await proc.stdout.read(4096):
                     data.extend(part)
                     if len(data) > 8192:
                         return False, "输出过长，已停止验证。"
                 status = await proc.wait()
         except TimeoutError:
-            return False, "运行超时，已停止验证。"
+            return False, f"超过 {limits.seconds} 秒的运行上限，已停止验证。"
         finally:
             if proc.returncode is None:
                 try:
@@ -91,11 +103,15 @@ class DiscussionTools:
     def __init__(self) -> None:
         self.web = False
         self.python = False
+        self.limits = CheckLimits()
         self.used = False
         self.records: list[dict[str, Any]] = []
         self.events: dict[str, dict[str, Any]] = {}
 
-    def configure(self, web: bool, python: bool, request: str) -> None:
+    def configure(
+        self, web: bool, python: bool, request: str, limits: CheckLimits | None = None
+    ) -> None:
+        self.limits = limits or CheckLimits()
         self.web = web and not re.search(
             r"(?:不要|不用|禁止|不许|不得|别|不|无需|不必|不可|关闭|禁用)(?:再|去|进行|使用)?\s*(?:联网|上网|搜网|查网|搜网页|网络检索|网络搜索)|仅用本地|离线回答",
             request,
@@ -127,7 +143,8 @@ class DiscussionTools:
             rules.append(
                 "算式、边界条件或小函数有疑问时，主动用一组虚构样例做小规模验证。"
                 + how
-                + "每次发言最多一次，限 1 秒、16 MB、4000 字符。用纯 Python 子集和 print，"
+                + f"每次发言最多一次，限 {self.limits.seconds} 秒、{self.limits.memory_mb} MB、{MAX_CODE} 字符。"
+                "用纯 Python 子集和 print，"
                 "不能读写文件、联网或用第三方库。讲明样例和结果，不把算例说成项目已跑通。"
             )
         else:
@@ -150,11 +167,12 @@ class DiscussionTools:
             return False, "本次未开启小规模验证或已经验证过，请直接回答。"
         self.used = True
         try:
-            ok, result = await run_example(code)
+            ok, result = await run_example(code, self.limits)
         except (OSError, UnicodeError, ValueError):
             ok, result = False, "无法启动隔离验证环境，本次未得到结果。"
         self.records.append({
             "kind": "python", "ok": ok, "output": result,
+            "limits": self.limits.model_dump(),
             "code": code if len(code) <= MAX_CODE and "\0" not in code and redact(code) == code else "",
         })
         return ok, result

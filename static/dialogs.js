@@ -667,6 +667,7 @@ export function dialogs({ data, post, save, load, toast, project, job, request, 
     }
     if (key === "roomProgress") return open("本群进展", progressView(data()), true);
     if (key === "readingPrompts") return center.editPrompts(name);
+    if (key === "checkLimits") return center.editCheckLimits();
     if (key === "roomFind") return roomFind(data(), open, b.dataset.query);
     if (key === "openMemoryRef")
       return memories({
